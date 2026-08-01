@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>図形と色の記憶実験ゲーム</title>
+    <style>
+        :root {
+            /* パステルカラー基調の背景・UI */
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --primary-color: #a2d2ff;
+            --primary-dark: #8cbbf1;
+            --text-color: #4a4e69;
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #2b2d42;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: #e8eef5;
+            padding: 10px 20px;
+            border-radius: 8px;
+        }
+
+        /* 描画エリア */
+        #game-stage {
+            width: 100%;
+            height: 200px;
+            background-color: #f8f9fa;
+            border: 2px dashed #ced4da;
+            border-radius: var(--border-radius);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        /* 図形表示用の横並びコンテナ */
+        .shapes-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            padding: 0 10px;
+            box-sizing: border-box;
+        }
+
+        .shape-svg {
+            width: 70px;
+            height: 70px;
+            transition: transform 0.2s;
+        }
+
+        /* コントロール & UI */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: #1d3557;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-danger {
+            background-color: #ff85a1;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background-color: #f72585;
+        }
+
+        /* 回答ボタンコンテナ */
+        .color-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .color-btn {
+            width: 80px;
+            height: 50px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            transition: transform 0.1s;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* 結果メッセージ */
+        #result-message {
+            font-size: 1.2rem;
+            font-weight: bold;
+            height: 30px;
+            text-align: center;
+        }
+
+        /* 統計データ表示テーブル */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid #dee2e6;
+            padding: 8px 12px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: #e9ecef;
+        }
+
+        .color-sample {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        /* スプレッドシート設定 */
+        .settings-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .settings-panel input[type="text"] {
+            width: 80%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>色彩記憶実験ゲーム</h1>
+    
+    <div class="status-bar">
+        <span>試行: <span id="trial-count">0</span> / 10</span>
+        <span id="timer-display">準備完了</span>
+    </div>
+
+    <div id="game-stage">
+        <div id="instruction-text">「実験開始」ボタンを押してください</div>
+    </div>
+
+    <div class="controls">
+        <button id="start-btn" class="btn">実験開始 (10試行)</button>
+        
+        <div id="question-panel" class="hidden">
+            <div id="question-text" style="font-size: 1.2rem; font-weight: bold; margin-bottom: 10px;"></div>
+            <div class="color-buttons" id="color-buttons-container"></div>
+        </div>
+
+        <div id="result-message"></div>
+    </div>
+</div>
+
+<div class="container">
+    <h2>実験データ分析</h2>
+    
+    <div style="display: flex; justify-content: space-around; margin-bottom: 15px; font-weight: bold;">
+        <div>総試行数: <span id="total-trials">0</span></div>
+        <div>総合正答率: <span id="total-accuracy">0</span>%</div>
+        <div>平均回答時間: <span id="avg-time">0</span> 秒</div>
+    </div>
+
+    <h3>色ごとの成績</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>色</th>
+                <th>挑戦回数</th>
+                <th>正解数</th>
+                <th>正答率</th>
+            </tr>
+        </thead>
+        <tbody id="color-stats-body">
+            </tbody>
+    </table>
+
+    <h3 style="margin-top: 20px;">回答履歴</h3>
+    <div style="max-height: 200px; overflow-y: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>図形</th>
+                    <th>正解色</th>
+                    <th>回答色</th>
+                    <th>判定</th>
+                    <th>回答時間</th>
+                </tr>
+            </thead>
+            <tbody id="history-body">
+                </tbody>
+        </table>
+    </div>
+
+    <div style="margin-top: 20px; text-align: center;">
+        <button class="btn btn-danger" onclick="resetAllData()">記録をリセット</button>
+    </div>
+
+    <div class="settings-panel">
+        <h3>Googleスプレッドシート連携設定</h3>
+        <p>Google Apps Script (GAS) のウェブアプリURLを入力すると、試行終了時に自動でデータが送信されます。</p>
+        <input type="text" id="gas-url" placeholder="https://script.google.com/macros/s/.../exec">
+        <button class="btn" style="padding: 5px 10px; font-size: 0.8rem;" onclick="saveGasUrl()">URLを保存</button>
+    </div>
+</div>
+
+<script>
+    // --- 定数と設定 ---
+    const SHAPES = ['丸', '三角', '四角', '星', 'ハート'];
+    
+    // ご指定いただいた色の配列を設定
+    const colors = [
+        { name: "赤", css: "hsl(0, 80%, 50%)" },
+        { name: "オレンジ", css: "hsl(30, 80%, 50%)" },
+        { name: "黄", css: "hsl(60, 80%, 50%)" },
+        { name: "緑", css: "hsl(120, 80%, 50%)" },
+        { name: "青", css: "hsl(240, 80%, 50%)" }
+    ];
+
+    // --- 状態変数 ---
+    let currentTrial = 0;
+    let maxTrials = 10;
+    let gameHistory = []; // 試行データ保存用
+    let currentTargetShape = "";
+    let currentCorrectColor = "";
+    let currentMapping = {}; // 今回の試行の図形:色 のマッピング
+    let startTime = 0;
+    let isGameRunning = false;
+
+    // SVG描画用ヘルパー関数
+    function getShapeSVG(shapeName, colorCss) {
+        let path = '';
+        if (shapeName === '丸') {
+            path = `<circle cx="35" cy="35" r="30" fill="${colorCss}" />`;
+        } else if (shapeName === '三角') {
+            path = `<polygon points="35,5 65,65 5,65" fill="${colorCss}" />`;
+        } else if (shapeName === '四角') {
+            path = `<rect x="5" y="5" width="60" height="60" rx="5" fill="${colorCss}" />`;
+        } else if (shapeName === '星') {
+            path = `<polygon points="35,5 44,28 69,28 48,43 56,67 35,51 14,67 22,43 1,28 26,28" fill="${colorCss}" />`;
+        } else if (shapeName === 'ハート') {
+            path = `<path d="M 35 62 C 35 62 10 40 10 23 C 10 12 19 6 27 6 C 32 6 35 10 35 10 C 35 10 38 6 43 6 C 51 6 60 12 60 23 C 60 40 35 62 35 62 Z" fill="${colorCss}" />`;
+        }
+        return `<svg class="shape-svg" viewBox="0 0 70 70">${path}</svg>`;
+    }
+
+    // 配列のシャッフル関数
+    function shuffle(array) {
+        let arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // 初期化処理
+    window.onload = function() {
+        renderAnswerButtons();
+        loadLocalStorage();
+        updateStatsUI();
+        const savedUrl = localStorage.getItem('gas_app_url');
+        if(savedUrl) document.getElementById('gas-url').value = savedUrl;
+    };
+
+    // 回答ボタンを動的に生成
+    function renderAnswerButtons() {
+        const container = document.getElementById('color-buttons-container');
+        container.innerHTML = '';
+        colors.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'color-btn';
+            btn.style.backgroundColor = c.css;
+            // 黄色など視認性が低い色のフォント色調整
+            if (c.name === '黄') {
+                btn.style.color = '#333';
+                btn.style.textShadow = 'none';
+            }
+            btn.innerText = c.name;
+            btn.onclick = () => submitAnswer(c.name);
+            container.appendChild(btn);
+        });
+    }
+
+    // --- ゲーム進行ロジック ---
+
+    document.getElementById('start-btn').addEventListener('click', () => {
+        if (isGameRunning) return;
+        currentTrial = 0;
+        isGameRunning = true;
+        document.getElementById('start-btn').classList.add('hidden');
+        nextTrial();
+    });
+
+    function nextTrial() {
+        currentTrial++;
+        if (currentTrial > maxTrials) {
+            endGame();
+            return;
+        }
+
+        // UI更新
+        document.getElementById('trial-count').innerText = currentTrial;
+        document.getElementById('result-message').innerText = "";
+        document.getElementById('question-panel').classList.add('hidden');
+        
+        // 色と図形、順序をランダム化
+        const shuffledColors = shuffle(colors);
+        const shuffledShapes = shuffle(SHAPES);
+
+        currentMapping = {};
+        const stage = document.getElementById('game-stage');
+        stage.innerHTML = '<div class="shapes-row" id="shapes-row"></div>';
+        const shapesRow = document.getElementById('shapes-row');
+
+        // 各図形に色を割り当てて表示
+        shuffledShapes.forEach((shape, index) => {
+            const colorObj = shuffledColors[index];
+            currentMapping[shape] = colorObj.name;
+            shapesRow.innerHTML += getShapeSVG(shape, colorObj.css);
+        });
+
+        // カウントダウン表示（5秒間）
+        let timeLeft = 5;
+        document.getElementById('timer-display').innerText = `記憶タイム: ${timeLeft}秒`;
+        
+        const countdown = setInterval(() => {
+            timeLeft--;
+            if (timeLeft > 0) {
+                document.getElementById('timer-display').innerText = `記憶タイム: ${timeLeft}秒`;
+            } else {
+                clearInterval(countdown);
+                showQuestion();
+            }
+        }, 1000);
+    }
+
+    function showQuestion() {
+        // ステージから図形を消去
+        document.getElementById('game-stage').innerHTML = '<div style="font-size: 1.5rem; color: #6c757d;">？</div>';
+        document.getElementById('timer-display').innerText = "回答中...";
+
+        // 出題する図形をランダム選定
+        currentTargetShape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        currentCorrectColor = currentMapping[currentTargetShape];
+
+        // 問題表示
+        document.getElementById('question-text').innerText = `「${currentTargetShape}」は何色でしたか？`;
+        document.getElementById('question-panel').classList.remove('hidden');
+
+        // 計測開始
+        startTime = performance.now();
+    }
+
+    function submitAnswer(selectedColor) {
+        const endTime = performance.now();
+        const responseTime = ((endTime - startTime) / 1000).toFixed(2); // 秒単位
+        const isCorrect = (selectedColor === currentCorrectColor);
+
+        // 判定メッセージ表示
+        const resultMsg = document.getElementById('result-message');
+        if (isCorrect) {
+            resultMsg.innerText = `正解！ (${responseTime}秒)`;
+            resultMsg.style.color = "green";
+        } else {
+            resultMsg.innerText = `不正解... (正解: ${currentCorrectColor}) (${responseTime}秒)`;
+            resultMsg.style.color = "red";
+        }
+
+        // データ記録
+        const trialData = {
+            trialNo: currentTrial,
+            shape: currentTargetShape,
+            correctColor: currentCorrectColor,
+            selectedColor: selectedColor,
+            isCorrect: isCorrect,
+            responseTime: parseFloat(responseTime),
+            timestamp: new Date().toLocaleString()
+        };
+
+        gameHistory.push(trialData);
+        saveLocalStorage();
+        updateStatsUI();
+
+        document.getElementById('question-panel').classList.add('hidden');
+
+        // 自動的に次の試行へ (1.5秒後)
+        setTimeout(() => {
+            if (currentTrial < maxTrials) {
+                nextTrial();
+            } else {
+                endGame();
+            }
+        }, 1500);
+    }
+
+    function endGame() {
+        isGameRunning = false;
+        document.getElementById('timer-display').innerText = "ゲーム終了";
+        document.getElementById('game-stage').innerHTML = '<div id="instruction-text">10回の試行が完了しました！</div>';
+        document.getElementById('start-btn').innerText = "もう一度プレイ";
+        document.getElementById('start-btn').classList.remove('hidden');
+        
+        // スプレッドシートへ送信
+        sendDataToGAS();
+    }
+
+    // --- データ保存 & 統計処理 ---
+
+    function saveLocalStorage() {
+        localStorage.setItem('color_memory_history', JSON.stringify(gameHistory));
+    }
+
+    function loadLocalStorage() {
+        const data = localStorage.getItem('color_memory_history');
+        if (data) {
+            gameHistory = JSON.parse(data);
+        }
+    }
+
+    function resetAllData() {
+        if (confirm("これまでの記録をすべて消去しますか？")) {
+            gameHistory = [];
+            localStorage.removeItem('color_memory_history');
+            updateStatsUI();
+            alert("記録をリセットしました。");
+        }
+    }
+
+    function updateStatsUI() {
+        // 全般統計
+        const totalTrials = gameHistory.length;
+        const correctTrials = gameHistory.filter(d => d.isCorrect).length;
+        const totalAccuracy = totalTrials > 0 ? ((correctTrials / totalTrials) * 100).toFixed(1) : 0;
+        const avgTime = totalTrials > 0 ? (gameHistory.reduce((acc, cur) => acc + cur.responseTime, 0) / totalTrials).toFixed(2) : 0;
+
+        document.getElementById('total-trials').innerText = totalTrials;
+        document.getElementById('total-accuracy').innerText = totalAccuracy;
+        document.getElementById('avg-time').innerText = avgTime;
+
+        // 色別統計
+        const colorStatsBody = document.getElementById('color-stats-body');
+        colorStatsBody.innerHTML = '';
+
+        colors.forEach(c => {
+            const colorName = c.name;
+            const colorData = gameHistory.filter(d => d.correctColor === colorName);
+            const count = colorData.length;
+            const corrects = colorData.filter(d => d.isCorrect).length;
+            const accuracy = count > 0 ? ((corrects / count) * 100).toFixed(1) : 0;
+
+            colorStatsBody.innerHTML += `
+                <tr>
+                    <td><span class="color-sample" style="background-color: ${c.css};"></span>${colorName}</td>
+                    <td>${count}</td>
+                    <td>${corrects}</td>
+                    <td>${accuracy}%</td>
+                </tr>
+            `;
+        });
+
+        // 履歴テーブル
+        const historyBody = document.getElementById('history-body');
+        historyBody.innerHTML = '';
+        // 最新のものを上に表示
+        [...gameHistory].reverse().forEach((d) => {
+            historyBody.innerHTML += `
+                <tr>
+                    <td>${d.trialNo || '-'}</td>
+                    <td>${d.shape}</td>
+                    <td>${d.correctColor}</td>
+                    <td>${d.selectedColor}</td>
+                    <td style="color: ${d.isCorrect ? 'green' : 'red'};">${d.isCorrect ? '○' : '✕'}</td>
+                    <td>${d.responseTime}秒</td>
+                </tr>
+            `;
+        });
+    }
+
+    // --- Google スプレッドシート連携 ---
+
+    function saveGasUrl() {
+        const url = document.getElementById('gas-url').value.trim();
+        localStorage.setItem('gas_app_url', url);
+        alert("スプレッドシートURLを保存しました。");
+    }
+
+    function sendDataToGAS() {
+        const gasUrl = localStorage.getItem('gas_app_url');
+        if (!gasUrl) return;
+
+        // 直近10回分（今回プレイ分）のデータを取得
+        const recentData = gameHistory.slice(-maxTrials);
+
+        fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(recentData)
+        }).then(() => {
+            console.log("スプレッドシートへ送信完了");
+        }).catch(err => {
+            console.error("送信エラー:", err);
+        });
+    }
+</script>
+
+</body>
+</html>
