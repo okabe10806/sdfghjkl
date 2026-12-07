@@ -1,584 +1,1176 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>図形と色の記憶実験ゲーム</title>
-    <style>
-        :root {
-            /* パステルカラー基調の背景・UI */
-            --bg-color: #f0f4f8;
-            --card-bg: #ffffff;
-            --primary-color: #a2d2ff;
-            --primary-dark: #8cbbf1;
-            --text-color: #4a4e69;
-            --border-radius: 12px;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>色記憶実験ゲーム（全10試行・自動送信対応）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap');
 
-        body {
-            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
+    :root {
+      --bg-pastel: #fdf8f5;
+      --card-bg: #ffffff;
+      --text-main: #3f3a47;
+      --text-sub: #6e677a;
+    }
 
-        .container {
-            width: 100%;
-            max-width: 800px;
-            background: var(--card-bg);
-            padding: 20px;
-            border-radius: var(--border-radius);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
-            margin-bottom: 20px;
-        }
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background: linear-gradient(135deg, #fdf6f9 0%, #f3f8ff 50%, #f4fbf7 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
 
-        h1, h2 {
-            text-align: center;
-            color: #2b2d42;
-        }
+    .pastel-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border: 2px solid #f0e6ef;
+      box-shadow: 0 10px 25px -5px rgba(149, 128, 165, 0.12), 0 4px 10px -2px rgba(149, 128, 165, 0.06);
+    }
 
-        .status-bar {
-            display: flex;
-            justify-content: space-between;
-            font-size: 1.1rem;
-            font-weight: bold;
-            margin-bottom: 15px;
-            background: #e8eef5;
-            padding: 10px 20px;
-            border-radius: 8px;
-        }
+    .color-text-btn {
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .color-text-btn:hover:not(:disabled) {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 8px 18px rgba(139, 122, 168, 0.22);
+      background-color: #faf5ff;
+      border-color: #c9a7eb;
+    }
+    .color-text-btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.98);
+    }
 
-        /* 描画エリア */
-        #game-stage {
-            width: 100%;
-            height: 200px;
-            background-color: #f8f9fa;
-            border: 2px dashed #ced4da;
-            border-radius: var(--border-radius);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            margin-bottom: 20px;
-        }
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      75% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
 
-        /* 図形表示用の横並びコンテナ */
-        .shapes-row {
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            width: 100%;
-            height: 100%;
-            padding: 0 10px;
-            box-sizing: border-box;
-        }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
 
-        .shape-svg {
-            width: 70px;
-            height: 70px;
-            transition: transform 0.2s;
-        }
-
-        /* コントロール & UI */
-        .controls {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .btn {
-            background-color: var(--primary-color);
-            color: #1d3557;
-            border: none;
-            padding: 12px 24px;
-            font-size: 1rem;
-            font-weight: bold;
-            border-radius: 25px;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.1s;
-        }
-
-        .btn:hover {
-            background-color: var(--primary-dark);
-        }
-
-        .btn:active {
-            transform: scale(0.98);
-        }
-
-        .btn-danger {
-            background-color: #ff85a1;
-            color: #fff;
-        }
-        .btn-danger:hover {
-            background-color: #f72585;
-        }
-
-        /* 回答ボタンコンテナ */
-        .color-buttons {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .color-btn {
-            width: 80px;
-            height: 50px;
-            border: none;
-            border-radius: 8px;
-            color: white;
-            font-weight: bold;
-            font-size: 1rem;
-            cursor: pointer;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-            transition: transform 0.1s;
-        }
-
-        .color-btn:hover {
-            transform: scale(1.05);
-        }
-
-        /* 結果メッセージ */
-        #result-message {
-            font-size: 1.2rem;
-            font-weight: bold;
-            height: 30px;
-            text-align: center;
-        }
-
-        /* 統計データ表示テーブル */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-        }
-
-        th, td {
-            border: 1px solid #dee2e6;
-            padding: 8px 12px;
-            text-align: center;
-            font-size: 0.9rem;
-        }
-
-        th {
-            background-color: #e9ecef;
-        }
-
-        .color-sample {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            margin-right: 5px;
-        }
-
-        /* スプレッドシート設定 */
-        .settings-panel {
-            margin-top: 20px;
-            padding: 15px;
-            background-color: #f8f9fa;
-            border-radius: 8px;
-            font-size: 0.85rem;
-        }
-
-        .settings-panel input[type="text"] {
-            width: 80%;
-            padding: 8px;
-            margin-top: 5px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-        }
-
-        .hidden { display: none !important; }
-    </style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f8f4f9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d8c8e2;
+      border-radius: 4px;
+    }
+  </style>
 </head>
-<body>
+<body class="p-4 md:p-6">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Header -->
+    <header class="pastel-card rounded-3xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-200 via-purple-200 to-blue-200 flex items-center justify-center shadow-inner">
+          <svg class="w-7 h-7 text-purple-700" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-slate-800">色記憶実験ゲーム</h1>
+          <p class="text-xs md:text-sm text-slate-500">5秒間で5つの図形の色を記憶し、指定された図形の色を答えよう（全10試行）</p>
+        </div>
+      </div>
 
-<div class="container">
-    <h1>色彩記憶実験ゲーム</h1>
-    
-    <div class="status-bar">
-        <span>試行: <span id="trial-count">0</span> / 10</span>
-        <span id="timer-display">準備完了</span>
-    </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-export-csv" class="px-4 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-sm transition flex items-center gap-1.5 border border-emerald-200 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          スプレッドシート保存 (CSV)
+        </button>
+        <button id="btn-reset-all" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-sm transition flex items-center gap-1.5 border border-rose-200 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+          記録リセット
+        </button>
+      </div>
+    </header>
 
-    <div id="game-stage">
-        <div id="instruction-text">「実験開始」ボタンを押してください</div>
-    </div>
+    <!-- Main Experiment Stage -->
+    <main class="pastel-card rounded-3xl p-6 md:p-8 relative overflow-hidden">
+      <!-- Status Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 pb-4 mb-6">
+        <div class="flex items-center gap-3">
+          <span id="trial-badge" class="px-4 py-1.5 rounded-full bg-purple-100 text-purple-800 font-extrabold text-sm">
+            待機中
+          </span>
+          <span id="phase-label" class="text-sm font-bold text-slate-500">
+            実験を開始してください
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="current-participant-badge" class="hidden px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold text-xs">
+            被験者: 未入力
+          </span>
+          <div class="flex items-center gap-2 text-sm font-bold text-slate-600 bg-amber-50 px-3.5 py-1.5 rounded-full border border-amber-200">
+            <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            <span id="timer-display">0.00 秒</span>
+          </div>
+        </div>
+      </div>
 
-    <div class="controls">
-        <button id="start-btn" class="btn">実験開始 (10試行)</button>
-        
-        <div id="question-panel" class="hidden">
-            <div id="question-text" style="font-size: 1.2rem; font-weight: bold; margin-bottom: 10px;"></div>
-            <div class="color-buttons" id="color-buttons-container"></div>
+      <!-- Screen 1: Start / Idle Screen -->
+      <div id="screen-start" class="py-6 text-center space-y-6">
+        <div class="max-w-xl mx-auto space-y-3">
+          <div class="inline-block px-4 py-1 rounded-full bg-pink-100 text-pink-700 font-bold text-xs tracking-wider">
+            EXPERIMENT PROTOCOL (10 TRIALS)
+          </div>
+          <h2 class="text-2xl font-extrabold text-slate-800">実験の進め方</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            画面に<span class="font-bold text-slate-800">丸・三角・四角・星・ハート</span>の5つの図形が一列に表示されます。<br>
+            それぞれ<span class="font-bold text-red-600">赤</span>・<span class="font-bold text-orange-500">オレンジ</span>・<span class="font-bold text-yellow-600">黄</span>・<span class="font-bold text-green-600">緑</span>・<span class="font-bold text-blue-600">青</span>のビビットカラーでランダムに配色されます。<br>
+            <span class="underline decoration-pink-300 decoration-2 font-bold">5秒間</span>で記憶し、消えた後に「○○は何色でしたか？」に文字ボタンで答えてください（全10試行）。
+          </p>
         </div>
 
-        <div id="result-message"></div>
-    </div>
-</div>
+        <!-- Sample Vivid Shapes Preview -->
+        <div class="flex justify-center items-center gap-4 sm:gap-6 py-2">
+          <div class="w-11 h-11 flex items-center justify-center" id="preview-circle"></div>
+          <div class="w-11 h-11 flex items-center justify-center" id="preview-triangle"></div>
+          <div class="w-11 h-11 flex items-center justify-center" id="preview-square"></div>
+          <div class="w-11 h-11 flex items-center justify-center" id="preview-star"></div>
+          <div class="w-11 h-11 flex items-center justify-center" id="preview-heart"></div>
+        </div>
 
-<div class="container">
-    <h2>実験データ分析</h2>
-    
-    <div style="display: flex; justify-content: space-around; margin-bottom: 15px; font-weight: bold;">
-        <div>総試行数: <span id="total-trials">0</span></div>
-        <div>総合正答率: <span id="total-accuracy">0</span>%</div>
-        <div>平均回答時間: <span id="avg-time">0</span> 秒</div>
-    </div>
+        <!-- Participant ID / Name Input -->
+        <div class="max-w-sm mx-auto bg-purple-50/70 border-2 border-purple-200/80 rounded-2xl p-4 text-left space-y-1.5">
+          <label for="participant-id-input" class="block text-xs font-extrabold text-purple-900">
+            被験者ID または 名前 <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="participant-id-input"
+            placeholder="例: P01 または 山田太郎"
+            class="w-full px-4 py-2.5 rounded-xl bg-white border border-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-400 text-slate-800 font-bold text-sm"
+          />
+          <p id="participant-error-msg" class="hidden text-xs font-bold text-rose-600">
+            ※ 開始前に被験者IDまたは名前を入力してください
+          </p>
+        </div>
 
-    <h3>色ごとの成績</h3>
-    <table>
-        <thead>
-            <tr>
-                <th>色</th>
-                <th>挑戦回数</th>
-                <th>正解数</th>
-                <th>正答率</th>
-            </tr>
-        </thead>
-        <tbody id="color-stats-body">
-            </tbody>
-    </table>
+        <div class="pt-1">
+          <button id="btn-start-game" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-extrabold text-lg shadow-lg shadow-purple-200 transition transform hover:-translate-y-0.5 active:translate-y-0">
+            実験スタート（第1試行へ）
+          </button>
+        </div>
+      </div>
 
-    <h3 style="margin-top: 20px;">回答履歴</h3>
-    <div style="max-height: 200px; overflow-y: auto;">
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>図形</th>
-                    <th>正解色</th>
-                    <th>回答色</th>
-                    <th>判定</th>
-                    <th>回答時間</th>
+      <!-- Screen 2: Memorize Phase (5 Seconds) -->
+      <div id="screen-memorize" class="hidden py-6 space-y-6">
+        <div class="text-center space-y-2">
+          <p class="text-lg font-extrabold text-purple-800">5つの図形の色を記憶してください！</p>
+          <div class="w-full max-w-md mx-auto bg-slate-100 h-3 rounded-full overflow-hidden p-0.5 border border-slate-200">
+            <div id="memorize-progress" class="bg-gradient-to-r from-pink-400 to-purple-500 h-full rounded-full transition-all duration-75" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- 5 Shapes Row Container -->
+        <div class="bg-white/80 rounded-3xl border-2 border-dashed border-purple-200 p-6 sm:p-10 my-4">
+          <div id="shapes-row" class="grid grid-cols-5 gap-2 sm:gap-6 items-center justify-items-center max-w-3xl mx-auto">
+            <!-- Dynamically populated 5 shapes -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 3: Question & Answer Phase (Text-Only Buttons) -->
+      <div id="stage-question" class="hidden py-6 space-y-8">
+        <div class="text-center space-y-3">
+          <div class="inline-flex items-center gap-3 px-7 py-3.5 rounded-2xl bg-purple-50/90 border-2 border-purple-200 shadow-sm">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">
+              「<span id="question-shape-name" class="text-purple-700 underline decoration-pink-400 decoration-4"></span>」は何色でしたか？
+            </h2>
+          </div>
+          <p class="text-sm text-slate-500 font-medium">下の5つの選択肢から当てはまる色名を選んでクリックしてください</p>
+        </div>
+
+        <!-- 5 Text-Only Color Answer Buttons -->
+        <div id="answer-buttons" class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 max-w-3xl mx-auto">
+          <!-- Populated by JS with text only -->
+        </div>
+      </div>
+
+      <!-- Screen 4: Trial Feedback Phase -->
+      <div id="screen-feedback" class="hidden py-6 text-center space-y-6">
+        <div id="feedback-banner" class="max-w-lg mx-auto rounded-3xl p-6 border-2 space-y-3">
+          <div id="feedback-icon" class="w-16 h-16 mx-auto rounded-full flex items-center justify-center text-3xl font-extrabold"></div>
+          <h3 id="feedback-title" class="text-2xl font-extrabold"></h3>
+          <p id="feedback-detail" class="text-sm font-medium"></p>
+          <div class="inline-block px-4 py-1.5 rounded-full bg-white/80 text-slate-700 font-bold text-sm shadow-sm">
+            回答時間: <span id="feedback-time" class="text-purple-700 font-extrabold"></span> 秒
+          </div>
+        </div>
+
+        <!-- Show what the 5 shapes actually were -->
+        <div class="max-w-2xl mx-auto bg-slate-50/90 rounded-2xl p-4 border border-slate-200/80">
+          <p class="text-xs font-bold text-slate-500 mb-3">この試行で表示されていた配置と色</p>
+          <div id="feedback-shapes-review" class="grid grid-cols-5 gap-2 items-center justify-items-center"></div>
+        </div>
+
+        <div>
+          <button id="btn-next-trial" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white font-extrabold text-base shadow-md transition">
+            次の問題へ進む →
+          </button>
+        </div>
+      </div>
+
+      <!-- Screen 5: Experiment Completed (After 10th Trial) -->
+      <div id="screen-complete" class="hidden py-6 text-center space-y-6">
+        <div class="inline-block px-5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-sm">
+          EXPERIMENT COMPLETED (10 / 10 試行終了)
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">全10試行の実験が終了しました！</h2>
+
+        <!-- Google Drive / GAS Auto-Send Status Box -->
+        <div id="gas-status-box" class="max-w-lg mx-auto rounded-2xl p-4 border-2 border-blue-200 bg-blue-50/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-left">
+            <div id="gas-status-icon" class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+            </div>
+            <div>
+              <p id="gas-status-title" class="text-sm font-extrabold text-blue-900">Googleドライブへ結果を自動送信中...</p>
+              <p id="gas-status-desc" class="text-xs text-blue-700">画面を閉じずにそのままお待ちください</p>
+            </div>
+          </div>
+          <button id="btn-retry-gas" class="hidden px-4 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shrink-0 transition">
+            再送信する
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 max-w-xl mx-auto">
+          <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4">
+            <div class="text-xs font-bold text-purple-600">今回の正答数</div>
+            <div id="complete-score" class="text-2xl font-extrabold text-purple-900 mt-1">- / 10</div>
+          </div>
+          <div class="bg-pink-50 border border-pink-200 rounded-2xl p-4">
+            <div class="text-xs font-bold text-pink-600">今回の正答率</div>
+            <div id="complete-accuracy" class="text-2xl font-extrabold text-pink-900 mt-1">-%</div>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+            <div class="text-xs font-bold text-blue-600">今回の平均時間</div>
+            <div id="complete-avg-time" class="text-2xl font-extrabold text-blue-900 mt-1">-秒</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button id="btn-export-csv-complete" class="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm shadow-md transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            手元にもCSV保存
+          </button>
+          <button id="btn-back-to-start" class="px-6 py-3 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-extrabold text-sm border border-purple-200 transition">
+            次の被験者で新しく始める
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Statistics & Analysis Section (Always Visible) -->
+    <section class="space-y-6">
+      <!-- Overall Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="pastel-card rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">累計総試行数</p>
+            <p class="text-3xl font-extrabold text-slate-800 mt-1"><span id="stat-total-trials">0</span> <span class="text-sm font-bold text-slate-500">回</span></p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center font-extrabold text-xl">
+            #
+          </div>
+        </div>
+
+        <div class="pastel-card rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">総合正答率</p>
+            <p class="text-3xl font-extrabold text-emerald-600 mt-1"><span id="stat-overall-accuracy">0.0</span> <span class="text-sm font-bold text-slate-500">%</span></p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-extrabold text-xl">
+            ✓
+          </div>
+        </div>
+
+        <div class="pastel-card rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">平均回答時間</p>
+            <p class="text-3xl font-extrabold text-blue-600 mt-1"><span id="stat-avg-time">0.00</span> <span class="text-sm font-bold text-slate-500">秒</span></p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center font-extrabold text-xl">
+            ⏱
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Breakdown & Time vs Accuracy Analysis -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Color Breakdown -->
+        <div class="pastel-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-pink-400"></span>
+              色ごとの記憶成績（正解色別）
+            </h3>
+            <span class="text-xs text-slate-400 font-bold">記憶しやすい色の分析</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-xs">
+                  <th class="py-2.5 px-2">色</th>
+                  <th class="py-2.5 px-2 text-center">正解数 / 挑戦回数</th>
+                  <th class="py-2.5 px-2 text-right">正答率</th>
+                  <th class="py-2.5 px-2 text-right">平均回答時間</th>
                 </tr>
+              </thead>
+              <tbody id="table-color-stats" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Response Time vs Accuracy Analysis -->
+        <div class="pastel-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+              回答時間と正答率の関係分析
+            </h3>
+            <span class="text-xs text-slate-400 font-bold">回答速度の相関</span>
+          </div>
+
+          <div class="space-y-4">
+            <div class="bg-slate-50/90 rounded-2xl p-4 border border-slate-200/70 space-y-2">
+              <div class="text-xs font-bold text-slate-500">正誤別の平均回答時間</div>
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="bg-white rounded-xl p-3 border border-emerald-100">
+                  <span class="text-xs font-bold text-emerald-600">正解時の平均時間</span>
+                  <p id="stat-correct-time" class="text-xl font-extrabold text-slate-800 mt-0.5">- 秒</p>
+                </div>
+                <div class="bg-white rounded-xl p-3 border border-rose-100">
+                  <span class="text-xs font-bold text-rose-600">不正解時の平均時間</span>
+                  <p id="stat-incorrect-time" class="text-xl font-extrabold text-slate-800 mt-0.5">- 秒</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-slate-50/90 rounded-2xl p-4 border border-slate-200/70 space-y-2">
+              <div class="text-xs font-bold text-slate-500">回答スピード帯別の正答率</div>
+              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div class="bg-white rounded-xl p-2.5 border border-slate-100">
+                  <div class="text-[11px] font-bold text-slate-500">2.0秒未満</div>
+                  <div id="stat-speed-fast" class="text-base font-extrabold text-indigo-600 mt-0.5">-</div>
+                  <div id="stat-speed-fast-n" class="text-[10px] text-slate-400">0件</div>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-slate-100">
+                  <div class="text-[11px] font-bold text-slate-500">2.0〜4.0秒</div>
+                  <div id="stat-speed-mid" class="text-base font-extrabold text-indigo-600 mt-0.5">-</div>
+                  <div id="stat-speed-mid-n" class="text-[10px] text-slate-400">0件</div>
+                </div>
+                <div class="bg-white rounded-xl p-2.5 border border-slate-100">
+                  <div class="text-[11px] font-bold text-slate-500">4.0秒以上</div>
+                  <div id="stat-speed-slow" class="text-base font-extrabold text-indigo-600 mt-0.5">-</div>
+                  <div id="stat-speed-slow-n" class="text-[10px] text-slate-400">0件</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Trial History Log -->
+      <div class="pastel-card rounded-3xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-purple-400"></span>
+            回答履歴ログ（ブラウザ自動保存済み）
+          </h3>
+          <span id="history-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+            0 件の記録
+          </span>
+        </div>
+
+        <div class="overflow-x-auto max-h-80 overflow-y-auto rounded-xl border border-slate-200/80">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-slate-600 text-xs">
+              <tr>
+                <th class="py-3 px-3">被験者</th>
+                <th class="py-3 px-3">試行番号</th>
+                <th class="py-3 px-3">出題された図形</th>
+                <th class="py-3 px-3">正解の色</th>
+                <th class="py-3 px-3">回答した色</th>
+                <th class="py-3 px-3 text-center">正誤</th>
+                <th class="py-3 px-3 text-right">回答時間</th>
+                <th class="py-3 px-3 text-right">記録日時</th>
+              </tr>
             </thead>
-            <tbody id="history-body">
-                </tbody>
-        </table>
-    </div>
+            <tbody id="table-history-body" class="divide-y divide-slate-100 bg-white">
+              <tr>
+                <td colspan="8" class="py-8 text-center text-slate-400 text-sm">
+                  まだ回答履歴がありません。「実験スタート」から始めてください。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
 
-    <div style="margin-top: 20px; text-align: center;">
-        <button class="btn btn-danger" onclick="resetAllData()">記録をリセット</button>
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-100 space-y-5 animate-pop">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center font-extrabold text-lg">!</div>
+        <h3 class="text-lg font-extrabold text-slate-800">すべての記録をリセットしますか？</h3>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        ブラウザに保存されているこれまでの回答履歴と統計データがすべて削除されます。必要に応じて先に「スプレッドシート保存 (CSV)」を行ってください。
+      </p>
+      <div class="flex justify-end gap-3 pt-2">
+        <button id="btn-cancel-reset" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          キャンセル
+        </button>
+        <button id="btn-confirm-reset" class="px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow-sm transition">
+          リセットして初期化
+        </button>
+      </div>
     </div>
+  </div>
 
-    <div class="settings-panel">
-        <h3>Googleスプレッドシート連携設定</h3>
-        <p>Google Apps Script (GAS) のウェブアプリURLを入力すると、試行終了時に自動でデータが送信されます。</p>
-        <input type="text" id="gas-url" placeholder="https://script.google.com/macros/s/.../exec">
-        <button class="btn" style="padding: 5px 10px; font-size: 0.8rem;" onclick="saveGasUrl()">URLを保存</button>
-    </div>
-</div>
+  <script>
+    // ==========================================
+    // 0. Google Apps Script (GAS) Web App URL
+    // ==========================================
+    // ★ 手順1でデプロイしたGASの「ウェブアプリ URL」を以下に貼り付けてください
+    const GAS_WEB_APP_URL = "https://script.google.com/a/macros/isk.ed.jp/s/AKfycbwLDdd_W54q9zHvIrOKTBUTNcgiMRnCrljglBnOmRZmZsXXoeVogOGf2lQ8K0d3LiVJPg/exec";
 
-<script>
-    // --- 定数と設定 ---
-    const SHAPES = ['丸', '三角', '四角', '星', 'ハート'];
-    
-    // ご指定いただいた色の配列を設定
+    // ==========================================
+    // 1. Specified Color, Shape & Order Definitions
+    // ==========================================
     const colors = [
-        { name: "赤", css: "hsl(0, 80%, 50%)" },
-        { name: "オレンジ", css: "hsl(30, 80%, 50%)" },
-        { name: "黄", css: "hsl(60, 80%, 50%)" },
-        { name: "緑", css: "hsl(120, 80%, 50%)" },
-        { name: "青", css: "hsl(240, 80%, 50%)" }
+      { name: "赤", css: "hsl(0, 80%, 50%)" },
+      { name: "オレンジ", css: "hsl(30, 80%, 50%)" },
+      { name: "黄", css: "hsl(60, 80%, 50%)" },
+      { name: "緑", css: "hsl(120, 80%, 50%)" },
+      { name: "青", css: "hsl(240, 80%, 50%)" }
     ];
 
-    // --- 状態変数 ---
-    let currentTrial = 0;
-    let maxTrials = 10;
-    let gameHistory = []; // 試行データ保存用
-    let currentTargetShape = "";
-    let currentCorrectColor = "";
-    let currentMapping = {}; // 今回の試行の図形:色 のマッピング
-    let startTime = 0;
-    let isGameRunning = false;
+    const shapes = [
+      { id: "circle", name: "丸" },
+      { id: "triangle", name: "三角" },
+      { id: "square", name: "四角" },
+      { id: "star", name: "星" },
+      { id: "heart", name: "ハート" }
+    ];
 
-    // SVG描画用ヘルパー関数
-    function getShapeSVG(shapeName, colorCss) {
-        let path = '';
-        if (shapeName === '丸') {
-            path = `<circle cx="35" cy="35" r="30" fill="${colorCss}" />`;
-        } else if (shapeName === '三角') {
-            path = `<polygon points="35,5 65,65 5,65" fill="${colorCss}" />`;
-        } else if (shapeName === '四角') {
-            path = `<rect x="5" y="5" width="60" height="60" rx="5" fill="${colorCss}" />`;
-        } else if (shapeName === '星') {
-            path = `<polygon points="35,5 44,28 69,28 48,43 56,67 35,51 14,67 22,43 1,28 26,28" fill="${colorCss}" />`;
-        } else if (shapeName === 'ハート') {
-            path = `<path d="M 35 62 C 35 62 10 40 10 23 C 10 12 19 6 27 6 C 32 6 35 10 35 10 C 35 10 38 6 43 6 C 51 6 60 12 60 23 C 60 40 35 62 35 62 Z" fill="${colorCss}" />`;
-        }
-        return `<svg class="shape-svg" viewBox="0 0 70 70">${path}</svg>`;
+    // Fixed answer color sequence: 青 → 赤 → 緑 → 黄 → オレンジ
+    const TARGET_COLOR_SEQUENCE = ["青", "赤", "緑", "黄", "オレンジ"];
+
+    const MAX_TRIALS = 10;
+    const MEMORIZE_DURATION_MS = 5000;
+    const STORAGE_KEY = "color_memory_experiment_gas_v1";
+
+    // ==========================================
+    // 2. Game State
+    // ==========================================
+    let records = [];
+    let currentTrial = 0; // 1 to 10
+    let sessionId = 1;
+    let currentParticipant = "";
+    let currentMapping = []; // [{ shape, color }]
+    let targetItem = null;   // { shape, color }
+    let memorizeTimerId = null;
+    let answerTimerId = null;
+    let questionStartTime = 0;
+    let isAnswering = false;
+    let lastCompletedSessionRecords = [];
+
+    // ==========================================
+    // 3. SVG Shape Generator
+    // ==========================================
+    function getShapeSVG(shapeId, fillColor, sizeClass = "w-16 h-16 sm:w-24 sm:h-24") {
+      const strokeAttr = 'stroke="rgba(0,0,0,0.14)" stroke-width="2"';
+      switch (shapeId) {
+        case "circle":
+          return `<svg class="${sizeClass} drop-shadow-sm" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" fill="${fillColor}" ${strokeAttr} />
+          </svg>`;
+        case "triangle":
+          return `<svg class="${sizeClass} drop-shadow-sm" viewBox="0 0 100 100">
+            <polygon points="50,10 92,86 8,86" stroke-linejoin="round" fill="${fillColor}" ${strokeAttr} />
+          </svg>`;
+        case "square":
+          return `<svg class="${sizeClass} drop-shadow-sm" viewBox="0 0 100 100">
+            <rect x="13" y="13" width="74" height="74" rx="10" fill="${fillColor}" ${strokeAttr} />
+          </svg>`;
+        case "star":
+          return `<svg class="${sizeClass} drop-shadow-sm" viewBox="0 0 100 100">
+            <polygon points="50,6 63,35 95,39 71,61 78,92 50,76 22,92 29,61 5,39 37,35" stroke-linejoin="round" fill="${fillColor}" ${strokeAttr} />
+          </svg>`;
+        case "heart":
+          return `<svg class="${sizeClass} drop-shadow-sm" viewBox="0 0 100 100">
+            <path d="M50 88 C50 88 10 62 10 33 C10 18 22 9 35 9 C43 9 48 14 50 19 C52 14 57 9 65 9 C78 9 90 18 90 33 C90 62 50 88 50 88 Z" fill="${fillColor}" ${strokeAttr} />
+          </svg>`;
+        default:
+          return "";
+      }
     }
 
-    // 配列のシャッフル関数
-    function shuffle(array) {
-        let arr = [...array];
-        for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr;
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
     }
 
-    // 初期化処理
-    window.onload = function() {
-        renderAnswerButtons();
-        loadLocalStorage();
-        updateStatsUI();
-        const savedUrl = localStorage.getItem('gas_app_url');
-        if(savedUrl) document.getElementById('gas-url').value = savedUrl;
+    // ==========================================
+    // 4. LocalStorage Persistence
+    // ==========================================
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            records = parsed;
+            if (records.length > 0) {
+              const maxSession = Math.max(...records.map(r => r.sessionId || 1));
+              sessionId = maxSession + 1;
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Failed to load records from localStorage:", e);
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        console.error("Failed to save records to localStorage:", e);
+      }
+    }
+
+    // ==========================================
+    // 5. Google Apps Script (GAS) Auto-Send
+    // ==========================================
+    function setGasStatusUI(state, message = "") {
+      const box = document.getElementById("gas-status-box");
+      const icon = document.getElementById("gas-status-icon");
+      const title = document.getElementById("gas-status-title");
+      const desc = document.getElementById("gas-status-desc");
+      const retryBtn = document.getElementById("btn-retry-gas");
+
+      retryBtn.classList.add("hidden");
+
+      if (state === "sending") {
+        box.className = "max-w-lg mx-auto rounded-2xl p-4 border-2 border-blue-200 bg-blue-50/80 flex flex-col sm:flex-row items-center justify-between gap-3";
+        icon.className = "w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center shrink-0";
+        icon.innerHTML = `<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>`;
+        title.className = "text-sm font-extrabold text-blue-900";
+        title.textContent = "Googleドライブへ結果を自動送信中...";
+        desc.className = "text-xs text-blue-700";
+        desc.textContent = "画面を閉じずにそのままお待ちください";
+      } else if (state === "success") {
+        box.className = "max-w-lg mx-auto rounded-2xl p-4 border-2 border-emerald-200 bg-emerald-50/90 flex flex-col sm:flex-row items-center justify-between gap-3";
+        icon.className = "w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-extrabold text-base shrink-0";
+        icon.textContent = "✓";
+        title.className = "text-sm font-extrabold text-emerald-900";
+        title.textContent = "Googleドライブへの送信が完了しました！";
+        desc.className = "text-xs text-emerald-700";
+        desc.textContent = `被験者「${currentParticipant}」の全10試行データが記録されました`;
+      } else if (state === "unconfigured") {
+        box.className = "max-w-lg mx-auto rounded-2xl p-4 border-2 border-amber-200 bg-amber-50/90 flex flex-col sm:flex-row items-center justify-between gap-3";
+        icon.className = "w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center font-extrabold text-base shrink-0";
+        icon.textContent = "!";
+        title.className = "text-sm font-extrabold text-amber-900";
+        title.textContent = "GASの送信先URLが未設定です（ブラウザには保存済み）";
+        desc.className = "text-xs text-amber-700";
+        desc.textContent = "HTML内の GAS_WEB_APP_URL にURLを設定すると自動送信されます";
+      } else if (state === "error") {
+        box.className = "max-w-lg mx-auto rounded-2xl p-4 border-2 border-rose-200 bg-rose-50/90 flex flex-col sm:flex-row items-center justify-between gap-3";
+        icon.className = "w-8 h-8 rounded-full bg-rose-500 text-white flex items-center justify-center font-extrabold text-base shrink-0";
+        icon.textContent = "×";
+        title.className = "text-sm font-extrabold text-rose-900";
+        title.textContent = "自動送信に失敗しました";
+        desc.className = "text-xs text-rose-700";
+        desc.textContent = message || "通信環境を確認して「再送信する」を押してください";
+        retryBtn.classList.remove("hidden");
+      }
+    }
+
+    async function sendResultsToGoogleDrive(sessionRecords) {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("ここにGAS")) {
+        setGasStatusUI("unconfigured");
+        return;
+      }
+
+      setGasStatusUI("sending");
+
+      const payload = {
+        participant: currentParticipant || "未入力",
+        records: sessionRecords
+      };
+
+      try {
+        const response = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTPエラー: ${response.status}`);
+        }
+
+        const result = await response.json();
+        if (result.status === "success") {
+          setGasStatusUI("success");
+        } else {
+          throw new Error(result.message || "サーバー側でエラーが発生しました");
+        }
+      } catch (err) {
+        console.error("GAS送信エラー:", err);
+        setGasStatusUI("error", "ネットワークまたはGASの権限設定を確認してください");
+      }
+    }
+
+    // ==========================================
+    // 6. Screen Management & Experiment Flow
+    // ==========================================
+    const screens = {
+      start: document.getElementById("screen-start"),
+      memorize: document.getElementById("screen-memorize"),
+      question: document.getElementById("stage-question"),
+      feedback: document.getElementById("screen-feedback"),
+      complete: document.getElementById("screen-complete")
     };
 
-    // 回答ボタンを動的に生成
-    function renderAnswerButtons() {
-        const container = document.getElementById('color-buttons-container');
-        container.innerHTML = '';
-        colors.forEach(c => {
-            const btn = document.createElement('button');
-            btn.className = 'color-btn';
-            btn.style.backgroundColor = c.css;
-            // 黄色など視認性が低い色のフォント色調整
-            if (c.name === '黄') {
-                btn.style.color = '#333';
-                btn.style.textShadow = 'none';
-            }
-            btn.innerText = c.name;
-            btn.onclick = () => submitAnswer(c.name);
-            container.appendChild(btn);
-        });
-    }
-
-    // --- ゲーム進行ロジック ---
-
-    document.getElementById('start-btn').addEventListener('click', () => {
-        if (isGameRunning) return;
-        currentTrial = 0;
-        isGameRunning = true;
-        document.getElementById('start-btn').classList.add('hidden');
-        nextTrial();
-    });
-
-    function nextTrial() {
-        currentTrial++;
-        if (currentTrial > maxTrials) {
-            endGame();
-            return;
-        }
-
-        // UI更新
-        document.getElementById('trial-count').innerText = currentTrial;
-        document.getElementById('result-message').innerText = "";
-        document.getElementById('question-panel').classList.add('hidden');
-        
-        // 色と図形、順序をランダム化
-        const shuffledColors = shuffle(colors);
-        const shuffledShapes = shuffle(SHAPES);
-
-        currentMapping = {};
-        const stage = document.getElementById('game-stage');
-        stage.innerHTML = '<div class="shapes-row" id="shapes-row"></div>';
-        const shapesRow = document.getElementById('shapes-row');
-
-        // 各図形に色を割り当てて表示
-        shuffledShapes.forEach((shape, index) => {
-            const colorObj = shuffledColors[index];
-            currentMapping[shape] = colorObj.name;
-            shapesRow.innerHTML += getShapeSVG(shape, colorObj.css);
-        });
-
-        // カウントダウン表示（5秒間）
-        let timeLeft = 5;
-        document.getElementById('timer-display').innerText = `記憶タイム: ${timeLeft}秒`;
-        
-        const countdown = setInterval(() => {
-            timeLeft--;
-            if (timeLeft > 0) {
-                document.getElementById('timer-display').innerText = `記憶タイム: ${timeLeft}秒`;
-            } else {
-                clearInterval(countdown);
-                showQuestion();
-            }
-        }, 1000);
-    }
-
-    function showQuestion() {
-        // ステージから図形を消去
-        document.getElementById('game-stage').innerHTML = '<div style="font-size: 1.5rem; color: #6c757d;">？</div>';
-        document.getElementById('timer-display').innerText = "回答中...";
-
-        // 出題する図形をランダム選定
-        currentTargetShape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
-        currentCorrectColor = currentMapping[currentTargetShape];
-
-        // 問題表示
-        document.getElementById('question-text').innerText = `「${currentTargetShape}」は何色でしたか？`;
-        document.getElementById('question-panel').classList.remove('hidden');
-
-        // 計測開始
-        startTime = performance.now();
-    }
-
-    function submitAnswer(selectedColor) {
-        const endTime = performance.now();
-        const responseTime = ((endTime - startTime) / 1000).toFixed(2); // 秒単位
-        const isCorrect = (selectedColor === currentCorrectColor);
-
-        // 判定メッセージ表示
-        const resultMsg = document.getElementById('result-message');
-        if (isCorrect) {
-            resultMsg.innerText = `正解！ (${responseTime}秒)`;
-            resultMsg.style.color = "green";
+    function showScreen(name) {
+      Object.entries(screens).forEach(([key, el]) => {
+        if (key === name) {
+          el.classList.remove("hidden");
         } else {
-            resultMsg.innerText = `不正解... (正解: ${currentCorrectColor}) (${responseTime}秒)`;
-            resultMsg.style.color = "red";
+          el.classList.add("hidden");
         }
-
-        // データ記録
-        const trialData = {
-            trialNo: currentTrial,
-            shape: currentTargetShape,
-            correctColor: currentCorrectColor,
-            selectedColor: selectedColor,
-            isCorrect: isCorrect,
-            responseTime: parseFloat(responseTime),
-            timestamp: new Date().toLocaleString()
-        };
-
-        gameHistory.push(trialData);
-        saveLocalStorage();
-        updateStatsUI();
-
-        document.getElementById('question-panel').classList.add('hidden');
-
-        // 自動的に次の試行へ (1.5秒後)
-        setTimeout(() => {
-            if (currentTrial < maxTrials) {
-                nextTrial();
-            } else {
-                endGame();
-            }
-        }, 1500);
+      });
     }
 
-    function endGame() {
-        isGameRunning = false;
-        document.getElementById('timer-display').innerText = "ゲーム終了";
-        document.getElementById('game-stage').innerHTML = '<div id="instruction-text">10回の試行が完了しました！</div>';
-        document.getElementById('start-btn').innerText = "もう一度プレイ";
-        document.getElementById('start-btn').classList.remove('hidden');
-        
-        // スプレッドシートへ送信
-        sendDataToGAS();
+    function clearTimers() {
+      if (memorizeTimerId) {
+        clearInterval(memorizeTimerId);
+        memorizeTimerId = null;
+      }
+      if (answerTimerId) {
+        cancelAnimationFrame(answerTimerId);
+        answerTimerId = null;
+      }
     }
 
-    // --- データ保存 & 統計処理 ---
+    function startNewSession() {
+      const inputEl = document.getElementById("participant-id-input");
+      const errorEl = document.getElementById("participant-error-msg");
+      const nameVal = inputEl.value.trim();
 
-    function saveLocalStorage() {
-        localStorage.setItem('color_memory_history', JSON.stringify(gameHistory));
+      if (!nameVal) {
+        errorEl.classList.remove("hidden");
+        inputEl.focus();
+        return;
+      }
+
+      errorEl.classList.add("hidden");
+      currentParticipant = nameVal;
+
+      const badge = document.getElementById("current-participant-badge");
+      badge.textContent = `被験者: ${currentParticipant}`;
+      badge.classList.remove("hidden");
+
+      clearTimers();
+      currentTrial = 0;
+      if (records.length > 0) {
+        const maxSession = Math.max(...records.map(r => r.sessionId || 1));
+        sessionId = maxSession + 1;
+      } else {
+        sessionId = 1;
+      }
+      startNextTrial();
     }
 
-    function loadLocalStorage() {
-        const data = localStorage.getItem('color_memory_history');
-        if (data) {
-            gameHistory = JSON.parse(data);
+    function startNextTrial() {
+      // Strictly enforce trial limit 1..10; never ask 11th trial
+      if (currentTrial >= MAX_TRIALS) {
+        finishSession();
+        return;
+      }
+
+      currentTrial += 1;
+      isAnswering = false;
+      clearTimers();
+
+      document.getElementById("trial-badge").textContent = `試行 ${currentTrial} / ${MAX_TRIALS}`;
+      document.getElementById("phase-label").textContent = "記憶フェーズ（5秒間）";
+
+      // Randomly assign 5 colors without duplication to 5 shapes, and arrange in a random row
+      const shuffledShapes = shuffleArray(shapes);
+      const shuffledColors = shuffleArray(colors);
+      currentMapping = shuffledShapes.map((shape, idx) => ({
+        shape,
+        color: shuffledColors[idx]
+      }));
+
+      // Select target item whose color matches the sequence: 青 → 赤 → 緑 → 黄 → オレンジ
+      const requiredColorName = TARGET_COLOR_SEQUENCE[(currentTrial - 1) % TARGET_COLOR_SEQUENCE.length];
+      targetItem = currentMapping.find(item => item.color.name === requiredColorName) || currentMapping[0];
+
+      // Render 5 shapes in a non-overlapping row
+      const shapesRow = document.getElementById("shapes-row");
+      shapesRow.innerHTML = currentMapping.map(item => `
+        <div class="flex flex-col items-center justify-center p-2 animate-pop">
+          ${getShapeSVG(item.shape.id, item.color.css)}
+        </div>
+      `).join("");
+
+      showScreen("memorize");
+
+      // 5-second countdown
+      const startTime = performance.now();
+      const progressEl = document.getElementById("memorize-progress");
+      const timerEl = document.getElementById("timer-display");
+      progressEl.style.width = "100%";
+      timerEl.textContent = "残り 5.0 秒";
+
+      memorizeTimerId = setInterval(() => {
+        const elapsed = performance.now() - startTime;
+        const remaining = Math.max(0, MEMORIZE_DURATION_MS - elapsed);
+        const pct = (remaining / MEMORIZE_DURATION_MS) * 100;
+        progressEl.style.width = `${pct}%`;
+        timerEl.textContent = `残り ${(remaining / 1000).toFixed(1)} 秒`;
+
+        if (remaining <= 0) {
+          clearInterval(memorizeTimerId);
+          memorizeTimerId = null;
+          startQuestionPhase();
         }
+      }, 40);
+    }
+
+    function renderColorAnswerButtons() {
+      const answerButtonsEl = document.getElementById("answer-buttons");
+      // Text-only color choice buttons
+      answerButtonsEl.innerHTML = colors.map(color => `
+        <button
+          type="button"
+          data-color-name="${color.name}"
+          class="color-text-btn bg-white border-2 border-purple-100 rounded-2xl py-5 px-4 flex items-center justify-center shadow-sm cursor-pointer"
+        >
+          <span class="font-extrabold text-slate-700 text-lg tracking-wide">${color.name}</span>
+        </button>
+      `).join("");
+
+      answerButtonsEl.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!isAnswering) return;
+          handleAnswer(btn.dataset.colorName);
+        });
+      });
+    }
+
+    function startQuestionPhase() {
+      document.getElementById("phase-label").textContent = "回答フェーズ";
+      document.getElementById("question-shape-name").textContent = targetItem.shape.name;
+
+      renderColorAnswerButtons();
+      showScreen("question");
+
+      isAnswering = true;
+      questionStartTime = performance.now();
+      const timerEl = document.getElementById("timer-display");
+
+      function updateResponseTimer() {
+        if (!isAnswering) return;
+        const elapsedSec = (performance.now() - questionStartTime) / 1000;
+        timerEl.textContent = `${elapsedSec.toFixed(2)} 秒`;
+        answerTimerId = requestAnimationFrame(updateResponseTimer);
+      }
+      answerTimerId = requestAnimationFrame(updateResponseTimer);
+    }
+
+    function handleAnswer(selectedColorName) {
+      isAnswering = false;
+      clearTimers();
+
+      const responseTimeSec = Number(((performance.now() - questionStartTime) / 1000).toFixed(2));
+      document.getElementById("timer-display").textContent = `${responseTimeSec.toFixed(2)} 秒`;
+
+      const selectedColor = colors.find(c => c.name === selectedColorName);
+      const isCorrect = selectedColor.name === targetItem.color.name;
+
+      const record = {
+        id: Date.now() + Math.random(),
+        participant: currentParticipant,
+        sessionId: sessionId,
+        trialNumber: currentTrial,
+        questionShape: targetItem.shape.name,
+        questionShapeId: targetItem.shape.id,
+        correctColor: targetItem.color.name,
+        correctColorCss: targetItem.color.css,
+        answeredColor: selectedColor.name,
+        answeredColorCss: selectedColor.css,
+        isCorrect: isCorrect,
+        responseTime: responseTimeSec,
+        timestamp: new Date().toLocaleString("ja-JP", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        })
+      };
+
+      records.push(record);
+      saveToStorage();
+      updateAllStatistics();
+
+      document.getElementById("phase-label").textContent = "結果確認";
+      const banner = document.getElementById("feedback-banner");
+      const icon = document.getElementById("feedback-icon");
+      const title = document.getElementById("feedback-title");
+      const detail = document.getElementById("feedback-detail");
+
+      if (isCorrect) {
+        banner.className = "max-w-lg mx-auto rounded-3xl p-6 border-2 border-emerald-200 bg-emerald-50/90 space-y-3 animate-pop";
+        icon.className = "w-16 h-16 mx-auto rounded-full bg-emerald-500 text-white flex items-center justify-center text-3xl font-extrabold shadow-md";
+        icon.textContent = "○";
+        title.className = "text-2xl font-extrabold text-emerald-800";
+        title.textContent = "正解！";
+        detail.className = "text-sm font-bold text-emerald-700";
+        detail.textContent = `「${targetItem.shape.name}」は「${targetItem.color.name}」でした。`;
+      } else {
+        banner.className = "max-w-lg mx-auto rounded-3xl p-6 border-2 border-rose-200 bg-rose-50/90 space-y-3 animate-pop";
+        icon.className = "w-16 h-16 mx-auto rounded-full bg-rose-500 text-white flex items-center justify-center text-3xl font-extrabold shadow-md";
+        icon.textContent = "×";
+        title.className = "text-2xl font-extrabold text-rose-800";
+        title.textContent = "不正解…";
+        detail.className = "text-sm font-bold text-rose-700";
+        detail.textContent = `あなたの回答:「${selectedColor.name}」 / 正解:「${targetItem.color.name}」（${targetItem.shape.name}）`;
+      }
+
+      document.getElementById("feedback-time").textContent = responseTimeSec.toFixed(2);
+
+      const reviewEl = document.getElementById("feedback-shapes-review");
+      reviewEl.innerHTML = currentMapping.map(item => {
+        const isTarget = item.shape.id === targetItem.shape.id;
+        return `
+          <div class="flex flex-col items-center p-2 rounded-xl ${isTarget ? 'bg-amber-100/80 ring-2 ring-amber-400' : ''}">
+            ${getShapeSVG(item.shape.id, item.color.css, "w-10 h-10 sm:w-12 sm:h-12")}
+            <span class="text-[11px] font-bold text-slate-600 mt-1">${item.shape.name}・${item.color.name}</span>
+          </div>
+        `;
+      }).join("");
+
+      const nextBtn = document.getElementById("btn-next-trial");
+      if (currentTrial >= MAX_TRIALS) {
+        nextBtn.textContent = "結果画面へ進む（10試行完了・自動送信） →";
+      } else {
+        nextBtn.textContent = `次の問題へ進む（第${currentTrial + 1}試行） →`;
+      }
+
+      showScreen("feedback");
+    }
+
+    function finishSession() {
+      clearTimers();
+      document.getElementById("trial-badge").textContent = `完了 (${MAX_TRIALS} / ${MAX_TRIALS})`;
+      document.getElementById("phase-label").textContent = "実験終了";
+      document.getElementById("timer-display").textContent = "終了";
+
+      lastCompletedSessionRecords = records.filter(r => r.sessionId === sessionId);
+      const total = lastCompletedSessionRecords.length;
+      const correctCount = lastCompletedSessionRecords.filter(r => r.isCorrect).length;
+      const accuracy = total > 0 ? ((correctCount / total) * 100).toFixed(1) : "0.0";
+      const avgTime = total > 0
+        ? (lastCompletedSessionRecords.reduce((sum, r) => sum + r.responseTime, 0) / total).toFixed(2)
+        : "0.00";
+
+      document.getElementById("complete-score").textContent = `${correctCount} / ${total}`;
+      document.getElementById("complete-accuracy").textContent = `${accuracy}%`;
+      document.getElementById("complete-avg-time").textContent = `${avgTime}秒`;
+
+      showScreen("complete");
+
+      // Automatically send results to Google Drive (GAS) upon completion of 10th trial
+      sendResultsToGoogleDrive(lastCompletedSessionRecords);
+    }
+
+    // ==========================================
+    // 7. Statistics & Analysis Rendering
+    // ==========================================
+    function updateAllStatistics() {
+      const totalTrials = records.length;
+      const correctTotal = records.filter(r => r.isCorrect).length;
+      const overallAccuracy = totalTrials > 0 ? ((correctTotal / totalTrials) * 100).toFixed(1) : "0.0";
+      const avgTime = totalTrials > 0
+        ? (records.reduce((acc, r) => acc + r.responseTime, 0) / totalTrials).toFixed(2)
+        : "0.00";
+
+      document.getElementById("stat-total-trials").textContent = totalTrials;
+      document.getElementById("stat-overall-accuracy").textContent = overallAccuracy;
+      document.getElementById("stat-avg-time").textContent = avgTime;
+      document.getElementById("history-count-badge").textContent = `${totalTrials} 件の記録`;
+
+      // Color-wise Statistics
+      const colorTbody = document.getElementById("table-color-stats");
+      colorTbody.innerHTML = colors.map(c => {
+        const subset = records.filter(r => r.correctColor === c.name);
+        const count = subset.length;
+        const hits = subset.filter(r => r.isCorrect).length;
+        const rate = count > 0 ? ((hits / count) * 100).toFixed(1) + "%" : "-";
+        const cAvgTime = count > 0
+          ? (subset.reduce((s, r) => s + r.responseTime, 0) / count).toFixed(2) + "秒"
+          : "-";
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-2.5 px-2 font-bold text-slate-700 flex items-center gap-2">
+              <span class="w-4 h-4 rounded-full border border-black/15 inline-block shrink-0" style="background-color: ${c.css}"></span>
+              ${c.name}
+            </td>
+            <td class="py-2.5 px-2 text-center font-medium text-slate-600">${hits} / ${count}</td>
+            <td class="py-2.5 px-2 text-right font-extrabold ${count > 0 ? 'text-purple-700' : 'text-slate-400'}">${rate}</td>
+            <td class="py-2.5 px-2 text-right text-slate-600 font-medium">${cAvgTime}</td>
+          </tr>
+        `;
+      }).join("");
+
+      // Response Time vs Accuracy Analysis
+      const correctRecords = records.filter(r => r.isCorrect);
+      const incorrectRecords = records.filter(r => !r.isCorrect);
+
+      document.getElementById("stat-correct-time").textContent = correctRecords.length > 0
+        ? (correctRecords.reduce((s, r) => s + r.responseTime, 0) / correctRecords.length).toFixed(2) + " 秒"
+        : "- 秒";
+
+      document.getElementById("stat-incorrect-time").textContent = incorrectRecords.length > 0
+        ? (incorrectRecords.reduce((s, r) => s + r.responseTime, 0) / incorrectRecords.length).toFixed(2) + " 秒"
+        : "- 秒";
+
+      const fast = records.filter(r => r.responseTime < 2.0);
+      const mid = records.filter(r => r.responseTime >= 2.0 && r.responseTime < 4.0);
+      const slow = records.filter(r => r.responseTime >= 4.0);
+
+      const calcRate = (arr) => arr.length > 0
+        ? ((arr.filter(r => r.isCorrect).length / arr.length) * 100).toFixed(0) + "%"
+        : "-";
+
+      document.getElementById("stat-speed-fast").textContent = calcRate(fast);
+      document.getElementById("stat-speed-fast-n").textContent = `${fast.length}件`;
+      document.getElementById("stat-speed-mid").textContent = calcRate(mid);
+      document.getElementById("stat-speed-mid-n").textContent = `${mid.length}件`;
+      document.getElementById("stat-speed-slow").textContent = calcRate(slow);
+      document.getElementById("stat-speed-slow-n").textContent = `${slow.length}件`;
+
+      // History Table
+      const historyTbody = document.getElementById("table-history-body");
+      if (records.length === 0) {
+        historyTbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 text-center text-slate-400 text-sm">
+              まだ回答履歴がありません。「実験スタート」から始めてください。
+            </td>
+          </tr>
+        `;
+      } else {
+        const reversed = [...records].reverse();
+        historyTbody.innerHTML = reversed.map(r => `
+          <tr class="hover:bg-purple-50/40 transition">
+            <td class="py-2.5 px-3 font-bold text-slate-700">${r.participant || "未入力"}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-700">
+              <span class="text-xs text-slate-400 mr-1">S${r.sessionId || 1}-</span>#${r.trialNumber}
+            </td>
+            <td class="py-2.5 px-3 font-bold text-slate-700">${r.questionShape}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-700">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-full border border-black/15" style="background-color: ${r.correctColorCss}"></span>
+                ${r.correctColor}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 font-medium text-slate-700">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-full border border-black/15" style="background-color: ${r.answeredColorCss}"></span>
+                ${r.answeredColor}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              ${r.isCorrect
+                ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-xs">正解</span>'
+                : '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-extrabold text-xs">不正解</span>'
+              }
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-700">${r.responseTime.toFixed(2)} 秒</td>
+            <td class="py-2.5 px-3 text-right text-xs text-slate-400">${r.timestamp}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    // ==========================================
+    // 8. Spreadsheet (CSV) Export & Reset
+    // ==========================================
+    function exportToCSV() {
+      if (records.length === 0) {
+        alert("保存する記録データがありません。まずは実験を行ってください。");
+        return;
+      }
+
+      const headers = [
+        "被験者ID/名前",
+        "セッション番号",
+        "試行番号",
+        "出題された図形",
+        "正解の色",
+        "回答した色",
+        "正誤",
+        "回答時間(秒)",
+        "記録日時"
+      ];
+
+      const rows = records.map(r => [
+        `"${r.participant || "未入力"}"`,
+        r.sessionId || 1,
+        r.trialNumber,
+        r.questionShape,
+        r.correctColor,
+        r.answeredColor,
+        r.isCorrect ? "正解" : "不正解",
+        r.responseTime.toFixed(2),
+        `"${r.timestamp}"`
+      ]);
+
+      const totalTrials = records.length;
+      const correctTotal = records.filter(r => r.isCorrect).length;
+      const overallAccuracy = ((correctTotal / totalTrials) * 100).toFixed(1);
+      const avgTime = (records.reduce((s, r) => s + r.responseTime, 0) / totalTrials).toFixed(2);
+
+      const summaryRows = [
+        [],
+        ["【全体統計】"],
+        ["総試行数", "総正解数", "総合正答率(%)", "平均回答時間(秒)"],
+        [totalTrials, correctTotal, overallAccuracy, avgTime],
+        [],
+        ["【色別統計】"],
+        ["色", "正解数", "挑戦回数", "正答率(%)", "平均回答時間(秒)"],
+        ...colors.map(c => {
+          const sub = records.filter(r => r.correctColor === c.name);
+          const hits = sub.filter(r => r.isCorrect).length;
+          const rate = sub.length > 0 ? ((hits / sub.length) * 100).toFixed(1) : "0.0";
+          const t = sub.length > 0 ? (sub.reduce((s, r) => s + r.responseTime, 0) / sub.length).toFixed(2) : "0.00";
+          return [c.name, hits, sub.length, rate, t];
+        })
+      ];
+
+      const csvContent = "\uFEFF" + [
+        headers.join(","),
+        ...rows.map(e => e.join(",")),
+        ...summaryRows.map(e => e.join(","))
+      ].join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `color_memory_result_${dateStr}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     }
 
     function resetAllData() {
-        if (confirm("これまでの記録をすべて消去しますか？")) {
-            gameHistory = [];
-            localStorage.removeItem('color_memory_history');
-            updateStatsUI();
-            alert("記録をリセットしました。");
+      clearTimers();
+      records = [];
+      currentTrial = 0;
+      sessionId = 1;
+      localStorage.removeItem(STORAGE_KEY);
+      updateAllStatistics();
+
+      document.getElementById("trial-badge").textContent = "待機中";
+      document.getElementById("phase-label").textContent = "実験を開始してください";
+      document.getElementById("timer-display").textContent = "0.00 秒";
+      showScreen("start");
+    }
+
+    // ==========================================
+    // 9. Initialization & Event Listeners
+    // ==========================================
+    function init() {
+      document.getElementById("preview-circle").innerHTML = getShapeSVG("circle", colors[0].css, "w-10 h-10");
+      document.getElementById("preview-triangle").innerHTML = getShapeSVG("triangle", colors[1].css, "w-10 h-10");
+      document.getElementById("preview-square").innerHTML = getShapeSVG("square", colors[2].css, "w-10 h-10");
+      document.getElementById("preview-star").innerHTML = getShapeSVG("star", colors[3].css, "w-10 h-10");
+      document.getElementById("preview-heart").innerHTML = getShapeSVG("heart", colors[4].css, "w-10 h-10");
+
+      loadFromStorage();
+      updateAllStatistics();
+
+      // Buttons
+      document.getElementById("btn-start-game").addEventListener("click", startNewSession);
+      document.getElementById("btn-next-trial").addEventListener("click", startNextTrial);
+      document.getElementById("btn-retry-gas").addEventListener("click", () => {
+        if (lastCompletedSessionRecords.length > 0) {
+          sendResultsToGoogleDrive(lastCompletedSessionRecords);
         }
+      });
+
+      document.getElementById("btn-back-to-start").addEventListener("click", () => {
+        document.getElementById("participant-id-input").value = "";
+        document.getElementById("current-participant-badge").classList.add("hidden");
+        document.getElementById("trial-badge").textContent = "待機中";
+        document.getElementById("phase-label").textContent = "次の被験者IDを入力して開始してください";
+        document.getElementById("timer-display").textContent = "0.00 秒";
+        showScreen("start");
+      });
+
+      document.getElementById("btn-export-csv").addEventListener("click", exportToCSV);
+      document.getElementById("btn-export-csv-complete").addEventListener("click", exportToCSV);
+
+      // Reset Modal Controls
+      const resetModal = document.getElementById("reset-modal");
+      document.getElementById("btn-reset-all").addEventListener("click", () => {
+        resetModal.classList.remove("hidden");
+      });
+      document.getElementById("btn-cancel-reset").addEventListener("click", () => {
+        resetModal.classList.add("hidden");
+      });
+      document.getElementById("btn-confirm-reset").addEventListener("click", () => {
+        resetModal.classList.add("hidden");
+        resetAllData();
+      });
     }
 
-    function updateStatsUI() {
-        // 全般統計
-        const totalTrials = gameHistory.length;
-        const correctTrials = gameHistory.filter(d => d.isCorrect).length;
-        const totalAccuracy = totalTrials > 0 ? ((correctTrials / totalTrials) * 100).toFixed(1) : 0;
-        const avgTime = totalTrials > 0 ? (gameHistory.reduce((acc, cur) => acc + cur.responseTime, 0) / totalTrials).toFixed(2) : 0;
-
-        document.getElementById('total-trials').innerText = totalTrials;
-        document.getElementById('total-accuracy').innerText = totalAccuracy;
-        document.getElementById('avg-time').innerText = avgTime;
-
-        // 色別統計
-        const colorStatsBody = document.getElementById('color-stats-body');
-        colorStatsBody.innerHTML = '';
-
-        colors.forEach(c => {
-            const colorName = c.name;
-            const colorData = gameHistory.filter(d => d.correctColor === colorName);
-            const count = colorData.length;
-            const corrects = colorData.filter(d => d.isCorrect).length;
-            const accuracy = count > 0 ? ((corrects / count) * 100).toFixed(1) : 0;
-
-            colorStatsBody.innerHTML += `
-                <tr>
-                    <td><span class="color-sample" style="background-color: ${c.css};"></span>${colorName}</td>
-                    <td>${count}</td>
-                    <td>${corrects}</td>
-                    <td>${accuracy}%</td>
-                </tr>
-            `;
-        });
-
-        // 履歴テーブル
-        const historyBody = document.getElementById('history-body');
-        historyBody.innerHTML = '';
-        // 最新のものを上に表示
-        [...gameHistory].reverse().forEach((d) => {
-            historyBody.innerHTML += `
-                <tr>
-                    <td>${d.trialNo || '-'}</td>
-                    <td>${d.shape}</td>
-                    <td>${d.correctColor}</td>
-                    <td>${d.selectedColor}</td>
-                    <td style="color: ${d.isCorrect ? 'green' : 'red'};">${d.isCorrect ? '○' : '✕'}</td>
-                    <td>${d.responseTime}秒</td>
-                </tr>
-            `;
-        });
-    }
-
-    // --- Google スプレッドシート連携 ---
-
-    function saveGasUrl() {
-        const url = document.getElementById('gas-url').value.trim();
-        localStorage.setItem('gas_app_url', url);
-        alert("スプレッドシートURLを保存しました。");
-    }
-
-    function sendDataToGAS() {
-        const gasUrl = localStorage.getItem('gas_app_url');
-        if (!gasUrl) return;
-
-        // 直近10回分（今回プレイ分）のデータを取得
-        const recentData = gameHistory.slice(-maxTrials);
-
-        fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(recentData)
-        }).then(() => {
-            console.log("スプレッドシートへ送信完了");
-        }).catch(err => {
-            console.error("送信エラー:", err);
-        });
-    }
-</script>
-
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
 </body>
 </html>
