@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>色記憶実験ゲーム（全10試行・自動送信対応）</title>
+  <title>色記憶実験ゲーム（全15試行・自動送信対応）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap');
@@ -79,7 +79,7 @@
         </div>
         <div>
           <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-slate-800">色記憶実験ゲーム</h1>
-          <p class="text-xs md:text-sm text-slate-500">5秒間で5つの図形の色を記憶し、指定された図形の色を答えよう（全10試行）</p>
+          <p class="text-xs md:text-sm text-slate-500">5秒間で5つの図形の色を記憶し、指定された図形の色を答えよう（全15試行）</p>
         </div>
       </div>
 
@@ -128,13 +128,13 @@
       <div id="screen-start" class="py-6 text-center space-y-6">
         <div class="max-w-xl mx-auto space-y-3">
           <div class="inline-block px-4 py-1 rounded-full bg-pink-100 text-pink-700 font-bold text-xs tracking-wider">
-            EXPERIMENT PROTOCOL (10 TRIALS)
+            EXPERIMENT PROTOCOL (15 TRIALS)
           </div>
           <h2 class="text-2xl font-extrabold text-slate-800">実験の進め方</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
             画面に<span class="font-bold text-slate-800">丸・三角・四角・星・ハート</span>の5つの図形が一列に表示されます。<br>
             それぞれ<span class="font-bold text-red-600">赤</span>・<span class="font-bold text-orange-500">オレンジ</span>・<span class="font-bold text-yellow-600">黄</span>・<span class="font-bold text-green-600">緑</span>・<span class="font-bold text-blue-600">青</span>のビビットカラーでランダムに配色されます。<br>
-            <span class="underline decoration-pink-300 decoration-2 font-bold">5秒間</span>で記憶し、消えた後に「○○は何色でしたか？」に文字ボタンで答えてください（全10試行）。
+            <span class="underline decoration-pink-300 decoration-2 font-bold">5秒間</span>で記憶し、消えた後に「○○は何色でしたか？」に文字ボタンで答えてください（全15試行）。
           </p>
         </div>
 
@@ -228,12 +228,12 @@
         </div>
       </div>
 
-      <!-- Screen 5: Experiment Completed (After 10th Trial) -->
+      <!-- Screen 5: Experiment Completed (After 15th Trial) -->
       <div id="screen-complete" class="hidden py-6 text-center space-y-6">
         <div class="inline-block px-5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-sm">
-          EXPERIMENT COMPLETED (10 / 10 試行終了)
+          EXPERIMENT COMPLETED (15 / 15 試行終了)
         </div>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">全10試行の実験が終了しました！</h2>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">全15試行の実験が終了しました！</h2>
 
         <!-- Google Drive / GAS Auto-Send Status Box -->
         <div id="gas-status-box" class="max-w-lg mx-auto rounded-2xl p-4 border-2 border-blue-200 bg-blue-50/80 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -257,7 +257,7 @@
         <div class="grid grid-cols-3 gap-4 max-w-xl mx-auto">
           <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4">
             <div class="text-xs font-bold text-purple-600">今回の正答数</div>
-            <div id="complete-score" class="text-2xl font-extrabold text-purple-900 mt-1">- / 10</div>
+            <div id="complete-score" class="text-2xl font-extrabold text-purple-900 mt-1">- / 15</div>
           </div>
           <div class="bg-pink-50 border border-pink-200 rounded-2xl p-4">
             <div class="text-xs font-bold text-pink-600">今回の正答率</div>
@@ -459,8 +459,8 @@
     // ==========================================
     // 0. Google Apps Script (GAS) Web App URL
     // ==========================================
-    // ★ 手順1でデプロイしたGASの「ウェブアプリ URL」を以下に貼り付けてください
-    const GAS_WEB_APP_URL = "https://script.google.com/a/macros/isk.ed.jp/s/AKfycbwLDdd_W54q9zHvIrOKTBUTNcgiMRnCrljglBnOmRZmZsXXoeVogOGf2lQ8K0d3LiVJPg/exec";
+    // ★ デプロイしたGASの「ウェブアプリ URL」を以下に貼り付けてください
+    const GAS_WEB_APP_URL = "https://script.google.com/a/macros/isk.ed.jp/s/AKfycbzi5CftuPrRSKJ0aaSh2U18yzAOKXeZiZSGyQgpvgK7/dev";
 
     // ==========================================
     // 1. Specified Color, Shape & Order Definitions
@@ -481,18 +481,18 @@
       { id: "heart", name: "ハート" }
     ];
 
-    // Fixed answer color sequence: 青 → 赤 → 緑 → 黄 → オレンジ
+    // Fixed answer color sequence: 青 → 赤 → 緑 → 黄 → オレンジ (repeats 3 times across 15 trials)
     const TARGET_COLOR_SEQUENCE = ["青", "赤", "緑", "黄", "オレンジ"];
 
-    const MAX_TRIALS = 10;
+    const MAX_TRIALS = 15;
     const MEMORIZE_DURATION_MS = 5000;
-    const STORAGE_KEY = "color_memory_experiment_gas_v1";
+    const STORAGE_KEY = "color_memory_experiment_gas_15trials_v1";
 
     // ==========================================
     // 2. Game State
     // ==========================================
     let records = [];
-    let currentTrial = 0; // 1 to 10
+    let currentTrial = 0; // 1 to 15
     let sessionId = 1;
     let currentParticipant = "";
     let currentMapping = []; // [{ shape, color }]
@@ -599,7 +599,7 @@
         title.className = "text-sm font-extrabold text-emerald-900";
         title.textContent = "Googleドライブへの送信が完了しました！";
         desc.className = "text-xs text-emerald-700";
-        desc.textContent = `被験者「${currentParticipant}」の全10試行データが記録されました`;
+        desc.textContent = `被験者「${currentParticipant}」の全15試行データが記録されました`;
       } else if (state === "unconfigured") {
         box.className = "max-w-lg mx-auto rounded-2xl p-4 border-2 border-amber-200 bg-amber-50/90 flex flex-col sm:flex-row items-center justify-between gap-3";
         icon.className = "w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center font-extrabold text-base shrink-0";
@@ -621,7 +621,7 @@
     }
 
     async function sendResultsToGoogleDrive(sessionRecords) {
-      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("ここにGAS")) {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("https://script.google.com/a/macros/isk.ed.jp/s/AKfycbzi5CftuPrRSKJ0aaSh2U18yzAOKXeZiZSGyQgpvgK7/dev")) {
         setGasStatusUI("unconfigured");
         return;
       }
@@ -718,7 +718,7 @@
     }
 
     function startNextTrial() {
-      // Strictly enforce trial limit 1..10; never ask 11th trial
+      // Strictly enforce trial limit 1..15; never ask 16th trial
       if (currentTrial >= MAX_TRIALS) {
         finishSession();
         return;
@@ -892,7 +892,7 @@
 
       const nextBtn = document.getElementById("btn-next-trial");
       if (currentTrial >= MAX_TRIALS) {
-        nextBtn.textContent = "結果画面へ進む（10試行完了・自動送信） →";
+        nextBtn.textContent = "結果画面へ進む（15試行完了・自動送信） →";
       } else {
         nextBtn.textContent = `次の問題へ進む（第${currentTrial + 1}試行） →`;
       }
@@ -920,7 +920,7 @@
 
       showScreen("complete");
 
-      // Automatically send results to Google Drive (GAS) upon completion of 10th trial
+      // Automatically send results to Google Drive (GAS) upon completion of 15th trial
       sendResultsToGoogleDrive(lastCompletedSessionRecords);
     }
 
