@@ -460,7 +460,7 @@
     // 0. Google Apps Script (GAS) Web App URL
     // ==========================================
     // ★ デプロイしたGASの「ウェブアプリ URL」を以下に貼り付けてください
-    const GAS_WEB_APP_URL = "https://script.google.com/a/macros/isk.ed.jp/s/AKfycbzi5CftuPrRSKJ0aaSh2U18yzAOKXeZiZSGyQgpvgK7/dev";
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/library/d/1gaDfSywSyHAT66hCk2DZ_C9Q4dbUjGl71JawPNC7mix5-5qaJxYVvfPr/3";
 
     // ==========================================
     // 1. Specified Color, Shape & Order Definitions
@@ -621,7 +621,7 @@
     }
 
     async function sendResultsToGoogleDrive(sessionRecords) {
-      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("https://script.google.com/a/macros/isk.ed.jp/s/AKfycbzi5CftuPrRSKJ0aaSh2U18yzAOKXeZiZSGyQgpvgK7/dev")) {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("https://script.google.com/macros/library/d/1gaDfSywSyHAT66hCk2DZ_C9Q4dbUjGl71JawPNC7mix5-5qaJxYVvfPr/3")) {
         setGasStatusUI("unconfigured");
         return;
       }
